@@ -76,7 +76,7 @@ async function publishToplatform(
       return { externalPostId: data.id };
     }
 
-    console.log(`[Inngest] Simulated publish to ${platform}: "${content.substring(0, 50)}..."`);
+    // console.log(`[Inngest] Simulated publish to ${platform}: "${content.substring(0, 50)}..."`);
     return { externalPostId: `sim_${Date.now()}` };
   } catch (err: unknown) {
     return { error: err instanceof Error ? err.message : "Unknown error" };
@@ -269,7 +269,7 @@ export const commentMonitor = inngest.createFunction(
           console.error(`[CommentMonitor] Failed to send reply: ${replyError}`);
           processed.push({ commentId: comment.commentId, matched: true, replied: false, error: replyError });
         } else {
-          console.log(`[CommentMonitor] Replied to ${platform} comment ${comment.commentId}`);
+          // console.log(`[CommentMonitor] Replied to ${platform} comment ${comment.commentId}`);
           processed.push({ commentId: comment.commentId, matched: true, replied: true, replyText });
         }
       }

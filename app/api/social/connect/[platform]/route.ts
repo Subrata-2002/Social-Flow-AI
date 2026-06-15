@@ -16,13 +16,13 @@ export async function GET(
   try {
     const { platform } = await props.params;
 
-    console.log("platform is ",platform);
+    // console.log("platform is ",platform);
     if (!platform) {
       return NextResponse.redirect(new URL("/accounts?error=invalid_platform", req.url));
     }
     const config = PLATFORMS[platform.toLowerCase()];
 
-    console.log("config is ",config);
+    // console.log("config is ",config);
 
     if (!config) {
       return NextResponse.redirect(new URL("/accounts?error=invalid_platform", req.url));
@@ -50,8 +50,8 @@ export async function GET(
     const clientId = process.env[config.clientIdEnvVar];
     const clientSecret = process.env[config.clientSecretEnvVar];
 
-   console.log("client id is ",clientId?.toString());
-    console.log("client secret key is ", clientSecret);
+  //  console.log("client id is ",clientId?.toString());
+    // console.log("client secret key is ", clientSecret);
 
     if (!clientId || !clientSecret) {
       return NextResponse.redirect(
@@ -96,7 +96,7 @@ export async function GET(
     const origin = new URL(req.url).origin;
     const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/social/callback/${platform}`;
 
-    console.log("origin and redirectUri are",origin," and ",redirectUri);
+    // console.log("origin and redirectUri are",origin," and ",redirectUri);
 
     const authUrlObj = new URL(config.authUrl);
     authUrlObj.searchParams.set("client_id", clientId);

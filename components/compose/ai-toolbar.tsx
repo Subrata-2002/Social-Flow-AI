@@ -65,7 +65,7 @@ export function AIToolbar({ content, selectedPlatforms, onContentChange }: AIToo
       }
 
       const data = await res.json();
-      console.log("data is ",data);
+      // console.log("data is ",data);
       setPreview(data.content);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Generation failed";

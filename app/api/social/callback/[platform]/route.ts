@@ -14,13 +14,13 @@ export async function GET(
 ) {
     const { platform } = await props.params;
 
-    console.log("platform is ",platform);
+    // console.log("platform is ",platform);
     if (!platform) {
         return NextResponse.redirect(new URL("/accounts?error=invalid_platform", req.url));
     }
 
     const config = PLATFORMS[platform.toLowerCase()];
-    console.log("config is ",config);
+    // console.log("config is ",config);
 
     if (!config) {
         return NextResponse.redirect(new URL("/accounts?error=invalid_platform", req.url));
@@ -78,10 +78,10 @@ export async function GET(
     }
 
     const origin = new URL(req.url).origin;
-    console.log("origin is the callback is ",origin);
+    // console.log("origin is the callback is ",origin);
     const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/social/callback/${platform}`;
-    console.log("origin is ", origin);
-    console.log("redirectUri is ", redirectUri);
+    // console.log("origin is ", origin);
+    // console.log("redirectUri is ", redirectUri);
 
     let accessToken = "";
     let refreshToken = "";
@@ -120,7 +120,7 @@ export async function GET(
             body: bodyParams,
         });
 
-        console.log("tokenRes is ",tokenRes);
+        // console.log("tokenRes is ",tokenRes);
 
         if (!tokenRes.ok) {
             const errorText = await tokenRes.text();

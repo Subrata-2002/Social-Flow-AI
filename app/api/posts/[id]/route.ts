@@ -15,6 +15,33 @@ const updatePostSchema = z.object({
   status: z.enum(["DRAFT", "SCHEDULED", "PUBLISHED"]).optional(),
 });
 
+// GET /api/posts/[id] — fetch single post
+export async function GET(
+  req: NextRequest,
+  props: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await props.params;
+    const { userId: clerkId } = await auth();
+    if (!clerkId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const dbUser = await db
+      .select().from(users).where(eq(users.clerkId, clerkId)).limit(1).then((r) => r[0]);
+    if (!dbUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
+
+    const post = await db.query.posts.findFirst({
+      where: and(eq(posts.id, id), eq(posts.userId, dbUser.id)),
+      with: { postTargets: true },
+    });
+    if (!post) return NextResponse.json({ error: "Post not found" }, { status: 404 });
+
+    return NextResponse.json({ post });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to fetch post";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
 // PATCH /api/posts/[id] — update post (reschedule, edit draft)
 export async function PATCH(
   req: NextRequest,

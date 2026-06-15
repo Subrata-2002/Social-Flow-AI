@@ -21,18 +21,32 @@ interface ConnectedAccount {
   profileImageUrl: string | null;
 }
 
-interface ComposeClientProps {
-  connectedAccounts: ConnectedAccount[];
+interface EditPost {
+  id: string;
+  content: string;
+  mediaUrls: string[];
+  scheduledFor: Date | null;
+  status: string;
+  platforms: string[];
 }
 
-export function ComposeClient({ connectedAccounts }: ComposeClientProps) {
+interface ComposeClientProps {
+  connectedAccounts: ConnectedAccount[];
+  editPost?: EditPost | null;
+}
+
+export function ComposeClient({ connectedAccounts, editPost }: ComposeClientProps) {
   const router = useRouter();
-  const [content, setContent] = useState("");
-  const [mediaUrls, setMediaUrls] = useState<string[]>([]);
-  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
-  const [scheduledFor, setScheduledFor] = useState<Date | null>(null);
+  const [content, setContent] = useState(editPost?.content ?? "");
+  const [mediaUrls, setMediaUrls] = useState<string[]>(editPost?.mediaUrls ?? []);
+  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(editPost?.platforms ?? []);
+  const [scheduledFor, setScheduledFor] = useState<Date | null>(
+    editPost?.scheduledFor ? new Date(editPost.scheduledFor) : null
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+
+  const isEditing = !!editPost;
 
   const submit = async (action: "draft" | "schedule" | "publish") => {
     if (!content.trim()) {
@@ -58,15 +72,30 @@ export function ComposeClient({ connectedAccounts }: ComposeClientProps) {
         status: action === "draft" ? "DRAFT" : action === "schedule" ? "SCHEDULED" : "PUBLISHED",
       };
 
-      const res = await fetch("/api/posts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      let res: Response;
+      if (isEditing && editPost) {
+        // PATCH existing post
+        res = await fetch(`/api/posts/${editPost.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content,
+            mediaUrls,
+            scheduledFor: action === "schedule" && scheduledFor ? scheduledFor.toISOString() : null,
+            status: action === "draft" ? "DRAFT" : action === "schedule" ? "SCHEDULED" : "PUBLISHED",
+          }),
+        });
+      } else {
+        res = await fetch("/api/posts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      }
 
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.error ?? "Failed to create post");
+        throw new Error(err.error ?? "Failed to save post");
       }
 
       const messages = {
@@ -92,10 +121,12 @@ export function ComposeClient({ connectedAccounts }: ComposeClientProps) {
         <div>
           <h2 className="text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-purple-300 flex items-center gap-2">
             <PenSquare className="h-8 w-8 text-violet-500" />
-            Compose Post
+            {isEditing ? "Edit Post" : "Compose Post"}
           </h2>
           <p className="text-zinc-500 dark:text-zinc-400 mt-1 text-sm">
-            Create and schedule content across all your connected platforms.
+            {isEditing
+              ? "Update your post content, schedule, or platforms."
+              : "Create and schedule content across all your connected platforms."}
           </p>
         </div>
         <Button

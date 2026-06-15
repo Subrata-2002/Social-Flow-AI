@@ -301,7 +301,7 @@ export default function LandingPage() {
               <Sparkles className="size-5 text-white animate-pulse" />
             </div>
             <span className="text-xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-slate-300">
-              Social<span className="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">Copilot</span>
+              Social<span className="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">-Flow AI</span>
             </span>
           </Link>
 
@@ -1075,7 +1075,7 @@ export default function LandingPage() {
                 <Sparkles className="size-4 text-white" />
               </div>
               <span className="text-lg font-bold tracking-tight text-white">
-                Social<span className="text-indigo-400">Copilot</span>
+                Social<span className="text-indigo-400">-Flow AI</span>
               </span>
             </Link>
             <p className="text-slate-500 text-sm max-w-sm leading-relaxed">
@@ -1126,7 +1126,7 @@ export default function LandingPage() {
         {/* Footer Bottom copyright */}
         <div className="max-w-7xl mx-auto px-6 border-t border-white/[0.04] pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-slate-600 text-xs">
-            &copy; {new Date().getFullYear()} SocialCopilot Inc. All rights reserved. Made with 💜 for digital leaders.
+            &copy; {new Date().getFullYear()} Social-Flow AI Inc. All rights reserved. Made with 💜 for digital leaders.
           </p>
 
           <div className="flex items-center gap-6 text-slate-500">

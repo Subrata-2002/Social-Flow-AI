@@ -2,6 +2,7 @@ import { pgTable, text, timestamp, boolean, jsonb, uuid, integer } from "drizzle
 import { relations } from "drizzle-orm";
 
 export const users = pgTable("users", {
+  // DB column stays "id"; mapped as userId throughout the codebase
   id: uuid("id").primaryKey().defaultRandom(),
   clerkId: text("clerk_id").unique().notNull(),
   email: text("email").notNull(),
@@ -14,8 +15,8 @@ export const users = pgTable("users", {
 
 export const socialAccounts = pgTable("social_accounts", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").references(() => users.id, { onDelete: 'cascade' }).notNull(),
-  platform: text("platform").notNull(), // 'twitter', 'linkedin', 'facebook', 'instagram', 'youtube', etc.
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  platform: text("platform").notNull(),
   accessToken: text("access_token").notNull(),
   refreshToken: text("refresh_token"),
   tokenExpiresAt: timestamp("token_expires_at"),
@@ -28,21 +29,21 @@ export const socialAccounts = pgTable("social_accounts", {
 
 export const posts = pgTable("posts", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
   content: text("content").notNull(),
-  mediaUrls: jsonb("media_urls").default([]).notNull(), // Array of urls
+  mediaUrls: jsonb("media_urls").default([]).notNull(),
   scheduledFor: timestamp("scheduled_for"),
-  status: text("status").default('DRAFT').notNull(), // 'DRAFT', 'SCHEDULED', 'PUBLISHED', 'FAILED'
+  status: text("status").default("DRAFT").notNull(), // 'DRAFT' | 'SCHEDULED' | 'PUBLISHED' | 'FAILED'
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 export const postTargets = pgTable("post_targets", {
   id: uuid("id").primaryKey().defaultRandom(),
-  postId: uuid("post_id").references(() => posts.id, { onDelete: 'cascade' }).notNull(),
-  socialAccountId: uuid("social_account_id").references(() => socialAccounts.id, { onDelete: 'cascade' }),
+  postId: uuid("post_id").references(() => posts.id, { onDelete: "cascade" }).notNull(),
+  socialAccountId: uuid("social_account_id").references(() => socialAccounts.id, { onDelete: "cascade" }),
   platform: text("platform").notNull(),
-  status: text("status").default('PENDING').notNull(), // 'PENDING', 'PUBLISHED', 'FAILED'
+  status: text("status").default("PENDING").notNull(), // 'PENDING' | 'PUBLISHED' | 'FAILED'
   externalPostId: text("external_post_id"),
   error: text("error"),
   publishedAt: timestamp("published_at"),
@@ -51,7 +52,7 @@ export const postTargets = pgTable("post_targets", {
 
 export const mediaAssets = pgTable("media_assets", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
   url: text("url").notNull(),
   fileName: text("file_name"),
   fileSize: integer("file_size"),
@@ -61,10 +62,15 @@ export const mediaAssets = pgTable("media_assets", {
 
 export const autoReplyRules = pgTable("auto_reply_rules", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  name: text("name").notNull().default("Untitled Rule"),
+  socialAccountId: uuid("social_account_id").references(() => socialAccounts.id, { onDelete: "cascade" }),
   platform: text("platform").notNull(),
-  triggerKeywords: jsonb("trigger_keywords").default([]).notNull(), // Array of strings
-  replyContent: text("reply_content").notNull(),
+  triggerType: text("trigger_type").notNull().default("keyword"), // 'keyword' | 'any'
+  triggerKeywords: jsonb("trigger_keywords").default([]).notNull(),
+  replyTemplate: text("reply_template").notNull().default(""),
+  useAI: boolean("use_ai").default(false).notNull(),
+  aiPrompt: text("ai_prompt"),
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -74,18 +80,31 @@ export const scheduledJobs = pgTable("scheduled_jobs", {
   id: uuid("id").primaryKey().defaultRandom(),
   jobId: text("job_id").notNull(),
   queueName: text("queue_name").notNull(),
-  status: text("status").notNull(), // 'PENDING', 'PROCESSING', 'COMPLETED', 'FAILED'
+  status: text("status").notNull(), // 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
   payload: jsonb("payload").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const userSettings = pgTable("user_settings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull().unique(),
+  timezone: text("timezone").default("UTC").notNull(),
+  language: text("language").default("en").notNull(),
+  notifyOnPublish: boolean("notify_on_publish").default(true).notNull(),
+  notifyOnFail: boolean("notify_on_fail").default(true).notNull(),
+  weeklyDigest: boolean("weekly_digest").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const subscriptions = pgTable("subscriptions", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  plan: text("plan").notNull().default("free"), // 'free' | 'pro' | 'business'
   stripeSubscriptionId: text("stripe_subscription_id").unique(),
   stripeCustomerId: text("stripe_customer_id"),
   stripePriceId: text("stripe_price_id"),
-  status: text("status").notNull(), // 'active', 'canceled', 'trialing', etc.
+  status: text("status").notNull(), // 'active' | 'canceled' | 'trialing'
   currentPeriodEnd: timestamp("current_period_end"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -93,12 +112,17 @@ export const subscriptions = pgTable("subscriptions", {
 
 // ─── Relations ────────────────────────────────────────────────────────────────
 
-export const usersRelations = relations(users, ({ many }) => ({
+export const usersRelations = relations(users, ({ many, one }) => ({
   socialAccounts: many(socialAccounts),
   posts: many(posts),
   mediaAssets: many(mediaAssets),
   autoReplyRules: many(autoReplyRules),
   subscriptions: many(subscriptions),
+  settings: one(userSettings, { fields: [users.id], references: [userSettings.userId] }),
+}));
+
+export const userSettingsRelations = relations(userSettings, ({ one }) => ({
+  user: one(users, { fields: [userSettings.userId], references: [users.id] }),
 }));
 
 export const socialAccountsRelations = relations(socialAccounts, ({ one, many }) => ({
@@ -125,6 +149,10 @@ export const mediaAssetsRelations = relations(mediaAssets, ({ one }) => ({
 
 export const autoReplyRulesRelations = relations(autoReplyRules, ({ one }) => ({
   user: one(users, { fields: [autoReplyRules.userId], references: [users.id] }),
+  socialAccount: one(socialAccounts, {
+    fields: [autoReplyRules.socialAccountId],
+    references: [socialAccounts.id],
+  }),
 }));
 
 export const subscriptionsRelations = relations(subscriptions, ({ one }) => ({

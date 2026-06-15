@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
 import { users, posts, postTargets, socialAccounts, scheduledJobs } from "@/lib/db/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, gte, lte } from "drizzle-orm";
 import { inngest } from "@/lib/inngest/client";
 import { z } from "zod";
 
@@ -145,12 +145,18 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const statusFilter = searchParams.get("status");
     const platformFilter = searchParams.get("platform");
+    const startDate = searchParams.get("startDate");
+    const endDate = searchParams.get("endDate");
+
+    // Build where conditions
+    const conditions = [eq(posts.userId, dbUser.id)];
+    if (statusFilter) conditions.push(eq(posts.status, statusFilter.toUpperCase()));
+    if (startDate) conditions.push(gte(posts.scheduledFor, new Date(startDate)));
+    if (endDate) conditions.push(lte(posts.scheduledFor, new Date(endDate)));
 
     // Build query
     const userPosts = await db.query.posts.findMany({
-      where: statusFilter
-        ? and(eq(posts.userId, dbUser.id), eq(posts.status, statusFilter.toUpperCase()))
-        : eq(posts.userId, dbUser.id),
+      where: and(...conditions),
       with: {
         postTargets: true,
       },
